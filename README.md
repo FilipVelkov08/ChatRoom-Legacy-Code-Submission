@@ -1,39 +1,26 @@
 # ChatRoom Legacy Code Exam
 
-Starter project for a Software Engineering exam on maintaining legacy code.
-The source is taken from the supplied SoftUni exam skeleton. This repository
-contains the starting point, not a completed solution.
+**Филип Велков, 12. А клас**
 
-Read the [exam instructions](docs/05.Working-with-Legacy-Code-Exam.docx).
+ChatRoom is an ASP.NET Core MVC application for creating chat rooms, managing members and exchanging messages.
 
-## Get your own working copy
+## Requirements
 
-1. Fork [this repository](https://github.com/Nik-Sun/ChatRoom-Legacy-Code-Exam)
-   to your GitHub account.
-2. Clone your fork to your computer and open `ChatRoom.sln`.
-3. Keep your changes in your own repository and submit its GitHub URL.
+- .NET 10 LTS SDK. The solution was verified with SDK **10.0.404**.
+- Visual Studio 2026 with the **ASP.NET and web development** workload, or the .NET CLI.
+- SQL Server Express LocalDB on Windows, or a SQL Server instance the application can reach. The tests use EF Core InMemory.
 
-## Starting point and environment
+## Local database
 
-- The five projects currently target **.NET 6**. Upgrading all of them to
-  **.NET 10 LTS** is part of the exam and has not been done for you.
-- Install the .NET 10 SDK and an IDE that supports it, or use the .NET CLI.
-- The web application uses SQL Server. Its default connection string targets
-  SQL Server Express LocalDB on Windows; configure a local SQL Server instance
-  if you use a different environment.
-- Tests have an Entity Framework Core InMemory setup in
-  `ChatRoom.Tests.Common`. They must not require a running SQL Server instance.
-- Service interfaces, service implementations and test bodies are incomplete.
-  Some service files refer to model namespaces that are not yet present.
-  Completing the model organization, project references and namespaces is
-  part of extracting the service layer.
-- The initial Entity Framework Core package versions are inconsistent between
-  projects. Align compatible versions during the upgrade.
-- Make database operations asynchronous where appropriate and complete the
-  room-owner functionality for adding and removing members.
+The default connection uses Windows authentication and the `ChatRoom` database on `(localdb)\MSSQLLocalDB`. Install SQL Server Express LocalDB and run `sqllocaldb start MSSQLLocalDB` if the instance has stopped. On its first run, the application creates the database and seeds sample rooms, messages and users. An existing database is reused.
 
-After completing the required upgrade and project changes, verify from the
-solution directory:
+For another SQL Server instance, set `ConnectionStrings__DefaultConnection` in the environment or set the `ConnectionStrings:DefaultConnection` key with .NET user secrets for `ChatRoom.WebApp`. The chosen database account needs permission to create the database if it does not exist. Keep personal credentials in local configuration.
+
+## Build, test and run
+
+Open `ChatRoom.sln` in Visual Studio, set `ChatRoom.WebApp` as the startup project and press **F5**. To run the tests from Visual Studio, use **Test Explorer → Run All Tests**.
+
+Run these commands from the solution directory if using the CLI:
 
 ```text
 dotnet restore ChatRoom.sln
@@ -42,38 +29,21 @@ dotnet test ChatRoom.sln
 dotnet run --project ChatRoom.WebApp
 ```
 
-Use the development URL printed by the application. The supplied launch
-profile uses `https://localhost:13369` and `http://localhost:13370`.
+Open [the application](https://localhost:13369) using the supplied development profile. It also listens on [HTTP port 13370](http://localhost:13370). If the development certificate is untrusted, run `dotnet dev-certs https --trust`.
 
-## Application overview
-
-ChatRoom provides registration, login, chat rooms, room membership and messages.
-The existing controllers contain database operations and business logic that
-must be extracted into services. The exam also requires completing room-owner
-actions for adding and removing members.
-
-The supplied seed contains these demonstration accounts, with the username
-also used as the password:
-
-| Username | Password |
+| Demo username | Demo password |
 | --- | --- |
 | guest | guest |
 | guest2 | guest2 |
 | maria | maria |
 
-## Submission
+## Changes
 
-Submit the URL of your own GitHub repository containing the complete solution,
-implemented tests and updated README. Include your name and class, required
-SDK version, local database setup, run/test instructions and a short description
-of your changes in the README. Ensure the teacher can access the repository.
-
-Do not commit build outputs, IDE caches, database files or personal credentials.
-Passing empty test methods does not meet the testing requirement.
+- Retargeted all five projects to `net10.0`. Aligned EF Core, SQL Server, InMemory and ASP.NET Core Identity packages on 10.0.15 and updated the NUnit test tooling.
+- Moved room, home, message and member queries and business rules into four asynchronous services. MVC handles form validation, views and HTTP responses.
+- Added owner-only member management. The room page shows the updated list after each change. The owner retains membership, and duplicate additions leave a single membership.
+- Added NUnit assertions for room operations, membership, message persistence and authorization. Every test uses its own in-memory database.
 
 ## Source
 
-Original teaching material: SoftUni / Software University, Software Engineering
-course, Working with Legacy Code exam skeleton. The original ChatRoom project
-is at <https://github.com/SoftUni/ChatRoom>. Existing third-party license files
-are retained in `ChatRoom.WebApp/wwwroot/lib`.
+Original teaching material by SoftUni / Software University, Software Engineering course. See the [exam instructions](docs/05.Working-with-Legacy-Code-Exam.docx) and [original ChatRoom project](https://github.com/SoftUni/ChatRoom). Third-party licenses are retained in `ChatRoom.WebApp/wwwroot/lib`.

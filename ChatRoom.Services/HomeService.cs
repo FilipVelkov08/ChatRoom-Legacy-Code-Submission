@@ -1,24 +1,27 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-
 using ChatRoom.Data;
 using ChatRoom.Services.Contracts;
 using ChatRoom.Services.Models.ChatRoom;
 using ChatRoom.Services.Models.Home;
+using Microsoft.EntityFrameworkCore;
 
-using Microsoft.AspNetCore.Identity;
+namespace ChatRoom.Services;
 
-namespace ChatRoom.Services
+public class HomeService(ApplicationDbContext dbContext) : IHomeService
 {
-    public class HomeService : IHomeService
+    public async Task<HomeViewModel> GetUserRoomsAsync(string userId)
     {
-        private readonly ApplicationDbContext dbContext;
+        var rooms = await dbContext.ChatRooms
+            .Where(room => room.Members.Any(member => member.ChatUserId == userId))
+            .OrderBy(room => room.Name)
+            .ThenBy(room => room.Id)
+            .Select(room => new ChatRoomModel
+            {
+                Id = room.Id,
+                Name = room.Name,
+                Owner = room.Owner.UserName ?? string.Empty
+            })
+            .ToListAsync();
 
-        public HomeService(ApplicationDbContext context)
-        {
-            this.dbContext = context;
-        }
+        return new HomeViewModel { ChatRooms = rooms };
     }
 }

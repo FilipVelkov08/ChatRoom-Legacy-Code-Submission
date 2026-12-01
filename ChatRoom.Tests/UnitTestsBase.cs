@@ -1,22 +1,25 @@
 using ChatRoom.Data;
 using ChatRoom.Tests.Common;
-
 using NUnit.Framework;
 
-namespace ChatRoom.Tests
-{
-    public class UnitTestsBase
-    {
-        protected TestDb testDb;
-        protected ApplicationDbContext dbContext;
+namespace ChatRoom.Tests;
 
-        [SetUp]
-        public void SetUpBase()
-        {
-            // Instantiate the testing db with a db context
-            this.testDb = new TestDb();
-            this.dbContext = testDb.CreateDbContext();
-        }
+public abstract class UnitTestsBase
+{
+    protected TestDb testDb = null!;
+    protected ApplicationDbContext dbContext = null!;
+
+    [SetUp]
+    public async Task SetUpBaseAsync()
+    {
+        testDb = new TestDb();
+        await testDb.InitializeAsync();
+        dbContext = testDb.CreateDbContext();
+    }
+
+    [TearDown]
+    public async Task TearDownBaseAsync()
+    {
+        await dbContext.DisposeAsync();
     }
 }
-

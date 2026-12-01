@@ -1,29 +1,36 @@
-﻿using System.Collections.Generic;
-using System.Security.Claims;
-using System.Threading.Tasks;
-
-using ChatRoom.Data;
-
-using Microsoft.EntityFrameworkCore;
-
+using ChatRoom.Services;
+using ChatRoom.Services.Contracts;
 using NUnit.Framework;
 
-namespace ChatRoom.Tests
+namespace ChatRoom.Tests;
+
+[TestFixture]
+public class HomeServiceTests : UnitTestsBase
 {
-    [TestFixture]
-    public class HomeServiceTests : UnitTestsBase
+    private IHomeService homeService = null!;
+
+    [SetUp]
+    public void SetUp()
     {
-        //private IHomeService homeService;
+        homeService = new HomeService(dbContext);
+    }
 
-        [SetUp]
-        public void SetUp()
-        {
-            //this.homeService = new HomeService(this.dbContext);
-        }
+    [Test]
+    public async Task Test_GetUserRooms_ReturnsCorrectChatRooms()
+    {
+        var home = await homeService.GetUserRoomsAsync(testDb.GuestUser.Id);
 
-        [Test]
-        public async Task Test_GetUserRooms_ReturnsCorrectChatRooms()
+        Assert.That(home.ChatRooms.Select(room => (room.Id, room.Name, room.Owner)), Is.EquivalentTo(new[]
         {
-        }
+            (testDb.LondonChatRoom.Id, testDb.LondonChatRoom.Name, "guest"),
+            (testDb.UniChatRoom.Id, testDb.UniChatRoom.Name, "guest2")
+        }));
+    }
+
+    [Test]
+    public async Task Test_GetUserRooms_ExcludesRoomsWithoutMembership()
+    {
+        var home = await homeService.GetUserRoomsAsync(testDb.UserMaria.Id);
+        Assert.That(home.ChatRooms, Is.Empty);
     }
 }

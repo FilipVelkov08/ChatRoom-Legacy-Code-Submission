@@ -1,18 +1,37 @@
-﻿using System;
-using System.Threading.Tasks;
-
 using ChatRoom.Data;
 using ChatRoom.Services.Contracts;
+using ChatRoom.Services.Models.Message;
+using Microsoft.EntityFrameworkCore;
 
-namespace ChatRoom.Services
+namespace ChatRoom.Services;
+
+public class MessageService(ApplicationDbContext dbContext) : IMessageService
 {
-    public class MessageService : IMessageService
+    public async Task<OperationStatus> SaveMessageAsync(int roomId, MessageFormModel model, string userId)
     {
-        private readonly ApplicationDbContext dbContext;
+        var room = await dbContext.ChatRooms
+            .Where(room => room.Id == roomId)
+            .Select(room => new { IsMember = room.Members.Any(member => member.ChatUserId == userId) })
+            .SingleOrDefaultAsync();
 
-        public MessageService(ApplicationDbContext context)
+        if (room is null)
         {
-            this.dbContext = context;
+            return OperationStatus.NotFound;
         }
+
+        if (!room.IsMember)
+        {
+            return OperationStatus.Forbidden;
+        }
+
+        dbContext.Messages.Add(new Message
+        {
+            Content = model.NewMessage,
+            ChatRoomId = roomId,
+            OwnerId = userId
+        });
+
+        await dbContext.SaveChangesAsync();
+        return OperationStatus.Success;
     }
 }
